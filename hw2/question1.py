@@ -9,7 +9,7 @@ def binomial(S0, r, N, period_length, U, D, h, n):
     N: total number of periods in the model.
     period_length: length of each period in years (Delta).
     U, D: stock price multipliers for an up move and a down move.
-    h: payoff function, e.g. max(S - strike, 0) for a call.
+    h: payoff function.
     n: number of periods until payment (1 <= n <= N).
 
     a0 is the amount invested in the risk-free asset at time 0 (B0 = 1).
@@ -38,17 +38,13 @@ def binomial(S0, r, N, period_length, U, D, h, n):
 
     # 2. Work backwards: average the up/down values, then discount one period.
     # Stop at period 1 to keep both values needed to find the portfolio.
-    # Store only one level of the tree at a time to keep memory use small.
     for step in range(n - 1, 0, -1):
-        values = [
-            (q * values[k + 1] + (1 - q) * values[k]) / growth
-            for k in range(step + 1)
-        ]
+        values = [(q * values[k + 1] + (1 - q) * values[k]) / growth for k in range(step + 1)]
 
     value_down, value_up = values
     price = (q * value_up + (1 - q) * value_down) / growth
 
-    # 3. Choose shares and cash to match the derivative in BOTH next states:
+    # 3. Choose shares and cash to match the derivative in both next states:
     # a0 * growth + b0 * S0 * U = value_up
     # a0 * growth + b0 * S0 * D = value_down
     b0 = (value_up - value_down) / (S0 * (U - D))
@@ -57,17 +53,13 @@ def binomial(S0, r, N, period_length, U, D, h, n):
 
 
 if __name__ == "__main__":
-    # Run this file to reproduce Question 1's one-year call with strike 1.
-    # Change the inputs and payoff below to price another derivative.
+    # Reproduce questions 1's one-year call with strike 1.
     def call_payoff(S):
         return max(S - 1, 0)
 
     U = exp(0.02)
-    price, (a0, b0) = binomial(
-        S0=1, r=0.03, N=100, period_length=0.01,
-        U=U, D=1 / U, h=call_payoff, n=100,
-    )
-    # Expected: price = 0.09393596, a0 = -0.50453025, b0 = 0.59846620.
+    price, (a0, b0) = binomial(S0=1, r=0.03, N=100, period_length=0.01, U=U, D=1 / U, h=call_payoff, n=100)
+
     print(f"Initial derivative price: {price:.8f}")
     print(f"Cash invested (a0):       {a0:.8f}")
     print(f"Shares held (b0):         {b0:.8f}")
